@@ -9,9 +9,34 @@
 <body>
   <header>
     <h1>Equb Manager</h1>
+    <p id="group-summary"></p>
   </header>
 
   <main>
+    <section>
+      <h2>Group Settings</h2>
+      <form id="group-form">
+        <input type="text" id="group-name" placeholder="Equb name" required>
+        <input type="number" id="group-amount" placeholder="Amount (ETB)" min="1" required>
+        <select id="group-frequency">
+          <option value="weekly">Weekly</option>
+          <option value="biweekly">Every 2 weeks</option>
+          <option value="monthly">Monthly</option>
+        </select>
+        <button type="submit">Save Group</button>
+      </form>
+      <p id="group-error" class="error"></p>
+    </section>
+
+    <section>
+      <h2>Current Round</h2>
+      <p id="round-info" class="big"></p>
+      <div class="progress">
+        <div id="progress-bar"></div>
+      </div>
+      <p id="pot-info"></p>
+    </section>
+
     <section>
       <h2>Add Member</h2>
       <form id="member-form">
@@ -28,14 +53,32 @@
     </section>
 
     <section>
-      <h2>Next Draw</h2>
+      <h2>Draw</h2>
       <button id="draw-btn">Pick Winner</button>
-      <p id="winner">No winner yet</p>
+      <button id="new-cycle-btn" hidden>Start New Cycle</button>
+      <p id="winner" class="big">No winner yet</p>
     </section>
 
     <section>
-      <h2>Past Winners</h2>
-      <ol id="winners-list"></ol>
+      <h2>History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>Round</th>
+              <th>Winner</th>
+              <th>Pot</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <button id="reset-btn" class="delete-btn">Reset All Data</button>
     </section>
   </main>
 

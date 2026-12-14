@@ -12,10 +12,23 @@ header {
   text-align: center;
 }
 
+header h1 {
+  margin: 0 0 4px;
+}
+
+header p {
+  margin: 0;
+  opacity: 0.9;
+}
+
 main {
-  max-width: 600px;
+  max-width: 640px;
   margin: 0 auto;
   padding: 16px;
+}
+
+section {
+  margin-bottom: 24px;
 }
 
 h2 {
@@ -28,13 +41,15 @@ form {
   gap: 8px;
 }
 
-input {
+input,
+select {
   flex: 1;
   min-width: 140px;
   padding: 10px;
   border: 1px solid #ccc;
   border-radius: 6px;
   font-size: 16px;
+  background-color: white;
 }
 
 button {
@@ -51,13 +66,13 @@ button:hover {
   opacity: 0.85;
 }
 
+button[hidden] {
+  display: none;
+}
+
 ul {
   list-style: none;
   padding: 0;
-}
-
-ol {
-  padding-left: 24px;
 }
 
 li {
@@ -65,9 +80,6 @@ li {
   padding: 12px;
   margin-bottom: 8px;
   border-radius: 6px;
-}
-
-ul li {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -81,6 +93,19 @@ ul li {
 
 .paid {
   border-left: 5px solid #0a7d3b;
+}
+
+.won {
+  opacity: 0.6;
+}
+
+.badge {
+  background-color: #f1c40f;
+  color: #222;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-left: 6px;
 }
 
 .delete-btn {
@@ -100,7 +125,44 @@ ul li {
   min-height: 1.2em;
 }
 
-#winner {
+.big {
   font-size: 20px;
   font-weight: bold;
+}
+
+.progress {
+  background-color: #ddd;
+  border-radius: 10px;
+  height: 14px;
+  overflow: hidden;
+}
+
+#progress-bar {
+  background-color: #0a7d3b;
+  height: 100%;
+  width: 0%;
+  transition: width 0.3s;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: white;
+  border-radius: 6px;
+}
+
+th,
+td {
+  padding: 10px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+  white-space: nowrap;
+}
+
+th {
+  background-color: #e8f5ec;
 }
