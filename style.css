@@ -1,5 +1,5 @@
 body {
-  font-family: Arial, sans-serif;
+  font-family: Arial, "Noto Sans Ethiopic", sans-serif;
   background-color: #f4f4f4;
   margin: 0;
   color: #222;
@@ -165,4 +165,15 @@ td {
 
 th {
   background-color: #e8f5ec;
+}
+header {
+  position: relative;
+}
+
+#lang-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background-color: rgba(255, 255, 255, 0.2);
+  border: 1px solid white;
 }
