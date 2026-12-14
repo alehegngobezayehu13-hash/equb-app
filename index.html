@@ -10,15 +10,35 @@
   <header>
     <h1>Equb Manager</h1>
   </header>
+
   <main>
-    <h2>Members</h2>
-    <ul id="member-list">
-    </ul>
-    <h2>Next Draw</h2>
-    <p>we are going to have fun</p>
-    <button id="draw-btn">Pick Winner</button>
-    <p id="winner">No winner yet</p>
+    <section>
+      <h2>Add Member</h2>
+      <form id="member-form">
+        <input type="text" id="member-name" placeholder="Member name" required>
+        <input type="tel" id="member-phone" placeholder="Phone number">
+        <button type="submit">Add Member</button>
+      </form>
+      <p id="form-error" class="error"></p>
+    </section>
+
+    <section>
+      <h2>Members</h2>
+      <ul id="member-list"></ul>
+    </section>
+
+    <section>
+      <h2>Next Draw</h2>
+      <button id="draw-btn">Pick Winner</button>
+      <p id="winner">No winner yet</p>
+    </section>
+
+    <section>
+      <h2>Past Winners</h2>
+      <ol id="winners-list"></ol>
+    </section>
   </main>
+
   <script src="script.js"></script>
 </body>
 </html>
