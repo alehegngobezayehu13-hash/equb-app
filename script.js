@@ -26,8 +26,20 @@ const resetBtn = document.querySelector("#reset-btn");
 const langBtn = document.querySelector("#lang-btn");
 const nextDrawInfo = document.querySelector("#next-draw");
 
+const groupSelect = document.querySelector("#group-select");
+const newGroupBtn = document.querySelector("#new-group-btn");
+const deleteGroupBtn = document.querySelector("#delete-group-btn");
+const statGroups = document.querySelector("#stat-groups");
+const statMembers = document.querySelector("#stat-members");
+const statPaidOut = document.querySelector("#stat-paid-out");
+
+const exportBtn = document.querySelector("#export-btn");
+const importBtn = document.querySelector("#import-btn");
+const importFile = document.querySelector("#import-file");
+const backupMsg = document.querySelector("#backup-msg");
+
 // ----- Data -----
-const STORAGE_KEY = "equbState";
+
 
 
 
@@ -46,21 +58,55 @@ const defaultState = {
   cycle: 1,
 };
 
-let state = loadState();
 
 // ----- Saving and loading -----
-function loadState() {
+
+// ----- Store: all Equbs live here; "state" is the active one -----
+const OLD_KEY = "equbState"; // single-Equb data saved by earlier features
+const STORE_KEY = "equbStore";
+
+function makeStore(firstGroup) {
+  firstGroup.id = Date.now();
+  return { groups: [firstGroup], activeId: firstGroup.id };
+}
+
+function newGroupData(name) {
+  const data = structuredClone(defaultState);
+  data.id = Date.now();
+  data.group.name = name;
+  data.members = [];
+  return data;
+}
+
+function loadStore() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(defaultState);
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (saved && Array.isArray(saved.groups) && saved.groups.length > 0) {
+      return saved;
+    }
+
+    // First run of this version: move the old single-Equb data into the store
+    const old = JSON.parse(localStorage.getItem(OLD_KEY));
+    return makeStore(old || structuredClone(defaultState));
   } catch (error) {
-    // corrupted saved data: start fresh instead of crashing
-    return structuredClone(defaultState);
+    return makeStore(structuredClone(defaultState));
   }
 }
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function getActiveGroup() {
+  const found = store.groups.find(function (g) {
+    return g.id === store.activeId;
+  });
+  return found || store.groups[0];
 }
+
+function saveState() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(store));
+}
+
+let store = loadStore();
+// state points at an object inside store, so changing state changes store
+let state = getActiveGroup();
 
 // ----- Helpers -----
 
@@ -110,7 +156,7 @@ const translations = {
     thWinner: "Winner",
     thPot: "Pot",
     thDate: "Date",
-    resetAll: "Reset All Data",
+    resetAll: "Reset This Equb",
     currency: "ETB",
     won: "Won",
     paid: "Paid ✓",
@@ -132,7 +178,21 @@ const translations = {
     winnerIs: "Winner: {name} — {pot}",
     newCycleStarted: "New cycle started. No winner yet.",
     lastWinner: "Last winner: {name}",
-    confirmReset: "Delete all members, rounds, and settings?",
+    confirmReset: "Delete all members, rounds, and settings of this Equb?",
+    myEqubs: "My Equbs",
+    newEqub: "New Equb",
+    deleteEqub: "Delete Equb",
+    statGroups: "Equbs",
+    statPaidOut: "Paid out",
+    backup: "Backup",
+    exportData: "Export Data",
+    importData: "Import Data",
+    newEqubName: "New Equb",
+    confirmDeleteGroup: 'Delete "{name}" and all its data?',
+    confirmImport: "Importing replaces ALL current data. Continue?",
+    exportDone: "Backup file downloaded.",
+    importDone: "Data imported successfully.",
+    importFailed: "This file is not a valid Equb backup.",
   },
   am: {
     appTitle: "የዕቁብ አስተዳዳሪ",
@@ -157,7 +217,7 @@ const translations = {
     thWinner: "አሸናፊ",
     thPot: "ጠቅላላ ገንዘብ",
     thDate: "ቀን",
-    resetAll: "ሁሉንም ውሂብ አጥፋ",
+    resetAll: "ይህን ዕቁብ ዳግም አስጀምር",
     currency: "ብር",
     won: "አሸንፏል",
     paid: "ከፍሏል ✓",
@@ -179,7 +239,21 @@ const translations = {
     winnerIs: "አሸናፊ: {name} — {pot}",
     newCycleStarted: "አዲስ ዑደት ተጀምሯል። እስካሁን አሸናፊ የለም።",
     lastWinner: "የመጨረሻው አሸናፊ: {name}",
-    confirmReset: "ሁሉንም አባላት፣ ዙሮች እና ቅንብሮች ይሰረዝ?",
+    confirmReset: "የዚህ ዕቁብ ሁሉም አባላት፣ ዙሮች እና ቅንብሮች ይሰረዙ?",
+    myEqubs: "ዕቁቦቼ",
+    newEqub: "አዲስ ዕቁብ",
+    deleteEqub: "ዕቁቡን ሰርዝ",
+    statGroups: "ዕቁቦች",
+    statPaidOut: "የተከፈለ",
+    backup: "ምትክ ቅጂ",
+    exportData: "ውሂብ ላክ",
+    importData: "ውሂብ አስገባ",
+    newEqubName: "አዲስ ዕቁብ",
+    confirmDeleteGroup: "«{name}» እና ሁሉም ውሂቡ ይሰረዝ?",
+    confirmImport: "ማስገባት አሁን ያለውን ሁሉንም ውሂብ ይተካል። ይቀጥል?",
+    exportDone: "የምትክ ቅጂ ፋይል ወርዷል።",
+    importDone: "ውሂቡ በተሳካ ሁኔታ ገብቷል።",
+    importFailed: "ይህ ፋይል ትክክለኛ የዕቁብ ምትክ ቅጂ አይደለም።",
   },
 };
 
@@ -446,6 +520,8 @@ function showHistory() {
 }
 
 function renderAll() {
+  showGroupSwitcher();
+  showStats();
   showGroup();
   showRound();
   showMembers();
@@ -590,18 +666,22 @@ newCycleBtn.addEventListener("click", function () {
 
 // ----- Reset everything -----
 resetBtn.addEventListener("click", function () {
-  const sure = confirm(t("confirmReset"));
-  if (!sure) {
+  if (!confirm(t("confirmReset"))) {
     return;
   }
 
-  localStorage.removeItem(STORAGE_KEY);
-  state = structuredClone(defaultState);
+  const fresh = structuredClone(defaultState);
+  fresh.id = state.id;
+  fresh.group.name = state.group.name;
+
+  store.groups[store.groups.indexOf(state)] = fresh;
+  state = fresh;
+
+  saveState();
   showMessage("noWinner");
   fillGroupForm();
   renderAll();
 });
-
 // ----- Language toggle -----
 langBtn.addEventListener("click", function () {
   language = language === "en" ? "am" : "en";
@@ -610,11 +690,183 @@ langBtn.addEventListener("click", function () {
   renderAll();
 });
 
+// ----- Multiple Equbs -----
+function showGroupSwitcher() {
+  groupSelect.textContent = "";
+
+  for (const g of store.groups) {
+    const option = document.createElement("option");
+    option.value = g.id;
+    option.textContent = g.group.name;
+    groupSelect.appendChild(option);
+  }
+
+  groupSelect.value = state.id;
+  deleteGroupBtn.disabled = store.groups.length <= 1;
+}
+
+function showStats() {
+  let totalMembers = 0;
+  let totalPaidOut = 0;
+
+  for (const g of store.groups) {
+    totalMembers += g.members.length;
+
+    for (const round of g.rounds) {
+      totalPaidOut += round.pot;
+    }
+  }
+
+  statGroups.textContent = store.groups.length;
+  statMembers.textContent = totalMembers;
+  statPaidOut.textContent = formatMoney(totalPaidOut);
+}
+
+function showLastMessage() {
+  if (state.rounds.length > 0) {
+    const last = state.rounds[state.rounds.length - 1];
+    showMessage("lastWinner", { name: last.winnerName });
+  } else {
+    showMessage("noWinner");
+  }
+}
+
+function switchGroup(id) {
+  store.activeId = id;
+  state = getActiveGroup();
+  saveState();
+
+  groupError.textContent = "";
+  formError.textContent = "";
+  fillGroupForm();
+  showLastMessage();
+  renderAll();
+}
+
+groupSelect.addEventListener("change", function () {
+  switchGroup(Number(groupSelect.value));
+});
+
+newGroupBtn.addEventListener("click", function () {
+  const data = newGroupData(`${t("newEqubName")} ${store.groups.length + 1}`);
+  store.groups.push(data);
+  switchGroup(data.id);
+});
+
+deleteGroupBtn.addEventListener("click", function () {
+  if (store.groups.length <= 1) {
+    return;
+  }
+
+  if (!confirm(t("confirmDeleteGroup", { name: state.group.name }))) {
+    return;
+  }
+
+  store.groups = store.groups.filter(function (g) {
+    return g.id !== state.id;
+  });
+  switchGroup(store.groups[0].id);
+});
+
+// ----- Backup: export and import -----
+function showBackupMessage(key, ok) {
+  backupMsg.textContent = t(key);
+  backupMsg.className = ok ? "success" : "error";
+}
+
+// Never trust a file from outside: check its shape before using it
+function isValidStore(data) {
+  return (
+    data &&
+    Array.isArray(data.groups) &&
+    data.groups.length > 0 &&
+    data.groups.every(function (g) {
+      return (
+        g.id &&
+        g.group &&
+        typeof g.group.amount === "number" &&
+        g.group.frequency in daysBetweenDraws &&
+        typeof g.cycle === "number" &&
+        Array.isArray(g.members) &&
+        g.members.every(function (m) {
+          return typeof m.name === "string";
+        }) &&
+        Array.isArray(g.rounds) &&
+        g.rounds.every(function (r) {
+          return typeof r.pot === "number";
+        })
+      );
+    })
+  );
+}
+
+exportBtn.addEventListener("click", function () {
+  // null, 2 makes the file nicely indented and readable
+  const text = JSON.stringify(store, null, 2);
+
+  // A Blob is a file-like object held in memory
+  const blob = new Blob([text], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  // Clicking a link with a "download" attribute saves the file
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `equb-backup-${toISO(new Date())}.json`;
+  link.click();
+
+  URL.revokeObjectURL(url);
+  showBackupMessage("exportDone", true);
+});
+
+// The file picker is hidden; our own button opens it
+importBtn.addEventListener("click", function () {
+  importFile.click();
+});
+
+// async/await lets us wait for file.text() (it takes a moment) in plain order
+importFile.addEventListener("change", async function () {
+  const file = importFile.files[0];
+
+  if (!file) {
+    return;
+  }
+
+  try {
+    const data = JSON.parse(await file.text());
+
+    if (!isValidStore(data)) {
+      throw new Error("Not a valid Equb backup");
+    }
+
+    if (!confirm(t("confirmImport"))) {
+      importFile.value = "";
+      return;
+    }
+
+    store = data;
+    state = getActiveGroup();
+    store.activeId = state.id;
+    saveState();
+
+    fillGroupForm();
+    showLastMessage();
+    renderAll();
+    showBackupMessage("importDone", true);
+  } catch (error) {
+    showBackupMessage("importFailed", false);
+  }
+
+  // Clear the picker so the same file can be chosen again
+  importFile.value = "";
+});
+
+// ----- Start -----
 // ----- Start -----
 // ----- Start -----
 applyStaticTranslations();
 fillGroupForm();
 renderAll();
+showLastMessage();
 
 if (state.rounds.length > 0) {
   const last = state.rounds[state.rounds.length - 1];
