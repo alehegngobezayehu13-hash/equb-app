@@ -1,4 +1,3 @@
-// ----- Page elements -----
 const groupForm = document.querySelector("#group-form");
 const groupNameInput = document.querySelector("#group-name");
 const groupAmountInput = document.querySelector("#group-amount");
@@ -54,10 +53,11 @@ const dialogClose = document.querySelector("#dialog-close");
 const printBtn = document.querySelector("#print-btn");
 const csvBtn = document.querySelector("#csv-btn");
 
+const themeBtn = document.querySelector("#theme-btn");
+const installBtn = document.querySelector("#install-btn");
+const offlineBanner = document.querySelector("#offline-banner");
+
 // ----- Data -----
-
-
-
 
 const defaultState = {
   group: { name: "My Equb", amount: 500, frequency: "monthly" },
@@ -68,8 +68,6 @@ const defaultState = {
     { id: 4, name: "Selam", phone: "", hasPaid: false, hasWon: false },
     { id: 5, name: "Kebede", phone: "", hasPaid: false, hasWon: false },
   ],
-  // Each round record is a plain copy (winner's name, not a reference),
-  // so deleting a member never changes the history.
   rounds: [],
   payments: [],
   cycle: 1,
@@ -78,8 +76,7 @@ const defaultState = {
 
 // ----- Saving and loading -----
 
-// ----- Store: all Equbs live here; "state" is the active one -----
-const OLD_KEY = "equbState"; // single-Equb data saved by earlier features
+const OLD_KEY = "equbState"; 
 const STORE_KEY = "equbStore";
 
 function makeStore(firstGroup) {
@@ -102,7 +99,6 @@ function loadStore() {
       return saved;
     }
 
-    // First run of this version: move the old single-Equb data into the store
     const old = JSON.parse(localStorage.getItem(OLD_KEY));
     return makeStore(old || structuredClone(defaultState));
   } catch (error) {
@@ -116,7 +112,6 @@ function getActiveGroup() {
   });
   const group = found || store.groups[0];
 
-  // Data saved by earlier features has no payments list yet
   group.payments = group.payments || [];
   return group;
 }
@@ -126,12 +121,10 @@ function saveState() {
 }
 
 let store = loadStore();
-// state points at an object inside store, so changing state changes store
 let state = getActiveGroup();
 
 // ----- Helpers -----
 
-// Marks a member paid or unpaid AND keeps the payment record in sync
 function setPaid(member, paid) {
   member.hasPaid = paid;
   const round = currentRoundNumber();
@@ -139,14 +132,13 @@ function setPaid(member, paid) {
   if (paid) {
     state.payments.push({
       memberId: member.id,
-      memberName: member.name, // a copy, so history survives deleting the member
+      memberName: member.name, 
       cycle: state.cycle,
       round: round,
       amount: state.group.amount,
       date: toISO(new Date()),
     });
   } else {
-    // Undo: remove this member's payment for the current round
     state.payments = state.payments.filter(function (p) {
       return !(p.memberId === member.id && p.cycle === state.cycle && p.round === round);
     });
@@ -254,6 +246,10 @@ const translations = {
     exportCsv: "Export Payments (CSV)",
     thMember: "Member",
     thAmount: "Amount",
+    installApp: "Install App",
+    offlineBanner: "You are offline. Your data is saved on this device.",
+    toggleTheme: "Switch theme",
+    toggleLanguage: "Switch language",
   },
   am: {
     appTitle: "የዕቁብ አስተዳዳሪ",
@@ -333,11 +329,13 @@ const translations = {
     exportCsv: "ክፍያዎችን ላክ (CSV)",
     thMember: "አባል",
     thAmount: "መጠን",
+    installApp: "መተግበሪያውን ጫን",
+    offlineBanner: "ከመስመር ውጭ ነዎት። ውሂብዎ በዚህ መሣሪያ ላይ ተቀምጧል።",
+    toggleTheme: "ገጽታ ቀይር",
+    toggleLanguage: "ቋንቋ ቀይር",
   },
 };
 
-// t("key") returns the text in the current language.
-// t("key", { name: "Abebe" }) also replaces {name} inside the text.
 function t(key, vars) {
   vars = vars || {};
   let text = translations[language][key] || translations.en[key] || key;
@@ -348,8 +346,6 @@ function t(key, vars) {
   return text;
 }
 
-// Fills every element that has a data-i18n or data-i18n-placeholder attribute.
-// In JavaScript, data-i18n-placeholder is read as el.dataset.i18nPlaceholder.
 function applyStaticTranslations() {
   document.documentElement.lang = language;
   document.title = t("appTitle");
@@ -363,9 +359,10 @@ function applyStaticTranslations() {
   }
 
   langBtn.textContent = language === "en" ? "አማርኛ" : "English";
+  themeBtn.setAttribute("aria-label", t("toggleTheme"));
+  langBtn.setAttribute("aria-label", t("toggleLanguage"));
 }
 
-// ----- Messages (they keep their key so they can be re-translated) -----
 let currentMessage = { key: "noWinner", vars: {} };
 
 function showMessage(key, vars) {
@@ -374,7 +371,6 @@ function showMessage(key, vars) {
 }
 
 function renderMessage() {
-  // Object.assign makes a copy, so we don't change the saved message
   const vars = Object.assign({}, currentMessage.vars);
 
   if (vars.pot !== undefined) {
@@ -399,8 +395,6 @@ const ethiopianMonths = {
   ],
 };
 
-// Step 1: turn a Gregorian date into a Julian Day Number
-// (one continuous day count that every calendar can convert from)
 function gregorianToJdn(year, month, day) {
   const a = Math.floor((14 - month) / 12);
   const y = year + 4800 - a;
@@ -417,12 +411,10 @@ function gregorianToJdn(year, month, day) {
   );
 }
 
-// Step 2: turn that day count into an Ethiopian date.
-// The Ethiopian calendar has 12 months of 30 days plus a 5 or 6 day month.
 function jdnToEthiopian(jdn) {
   const ETHIOPIAN_EPOCH = 1723856;
   const daysSinceEpoch = jdn - ETHIOPIAN_EPOCH;
-  const r = daysSinceEpoch % 1461; // days into the current 4-year block
+  const r = daysSinceEpoch % 1461;
   const n = (r % 365) + 365 * Math.floor(r / 1460);
 
   return {
@@ -435,7 +427,6 @@ function jdnToEthiopian(jdn) {
   };
 }
 
-// Dates are saved as "YYYY-MM-DD" text, built from the device's local date
 function toISO(date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -444,16 +435,14 @@ function toISO(date) {
 }
 
 function addDays(isoDate, days) {
-  // [year, month, day] on the left unpacks the array into 3 variables
+
   const [year, month, day] = isoDate.split("-").map(Number);
-  // JavaScript fixes overflow itself: day 40 of a month rolls into the next month
   return toISO(new Date(year, month - 1, day + days));
 }
 
 function formatDate(isoDate) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
 
-  // Rounds saved before this feature have old-style dates: show them as they are
   if (!match) {
     return isoDate;
   }
@@ -465,7 +454,6 @@ function formatDate(isoDate) {
   return `${monthName} ${eth.day}, ${eth.year} (${isoDate})`;
 }
 
-// Ethiopian months are 30 days, so "monthly" means 30 days
 const daysBetweenDraws = { weekly: 7, biweekly: 14, monthly: 30 };
 
 function nextDrawISO() {
@@ -588,7 +576,6 @@ function showHistory() {
     return;
   }
 
-  // slice() makes a copy so reverse() doesn't change the saved order
   const newestFirst = state.rounds.slice().reverse();
 
   for (const round of newestFirst) {
@@ -732,7 +719,6 @@ drawBtn.addEventListener("click", function () {
 
   winner.hasWon = true;
 
-  // New round: everyone (including past winners) must pay again
   for (const member of members) {
     member.hasPaid = false;
   }
@@ -866,7 +852,6 @@ function showBackupMessage(key, ok) {
   backupMsg.className = ok ? "success" : "error";
 }
 
-// Never trust a file from outside: check its shape before using it
 function isValidStore(data) {
   return (
     data &&
@@ -906,12 +891,10 @@ exportBtn.addEventListener("click", function () {
   showBackupMessage("exportDone", true);
 });
 
-// The file picker is hidden; our own button opens it
 importBtn.addEventListener("click", function () {
   importFile.click();
 });
 
-// async/await lets us wait for file.text() (it takes a moment) in plain order
 importFile.addEventListener("change", async function () {
   const file = importFile.files[0];
 
@@ -944,7 +927,6 @@ importFile.addEventListener("change", async function () {
     showBackupMessage("importFailed", false);
   }
 
-  // Clear the picker so the same file can be chosen again
   importFile.value = "";
 });
 
@@ -968,7 +950,6 @@ function visibleMembers() {
   });
 }
 
-// "input" fires on every keystroke; "change" fires when a dropdown changes
 memberSearch.addEventListener("input", showMembers);
 memberFilter.addEventListener("change", showMembers);
 
@@ -1005,7 +986,6 @@ function renderProfile() {
     total += p.amount;
   }
 
-  // Rounds store the winner's name, so the name is how we match wins
   const wins = state.rounds.filter(function (r) {
     return r.winnerName === member.name;
   }).length;
@@ -1072,7 +1052,6 @@ editForm.addEventListener("submit", function (event) {
   member.name = name;
   member.phone = phone;
 
-  // Keep the history showing the new name too
   for (const round of state.rounds) {
     if (round.winnerName === oldName) {
       round.winnerName = name;
@@ -1094,7 +1073,6 @@ dialogClose.addEventListener("click", function () {
   memberDialog.close();
 });
 
-// Fires however the dialog closes (button or Esc key)
 memberDialog.addEventListener("close", function () {
   profileMemberId = null;
 });
@@ -1112,11 +1090,9 @@ function downloadFile(filename, text, type) {
   URL.revokeObjectURL(url);
 }
 
-// Wraps a value in quotes for CSV, and doubles any quotes inside it
 function csvCell(value) {
   let text = String(value);
 
-  // Spreadsheet apps run text starting with = + - @ as formulas, so defuse it
   if (/^[=+\-@]/.test(text)) {
     text = "'" + text;
   }
@@ -1139,18 +1115,75 @@ csvBtn.addEventListener("click", function () {
     })
     .join("\r\n");
 
-  // \uFEFF tells Excel the file is UTF-8, so Amharic letters display correctly
   downloadFile(`equb-payments-${toISO(new Date())}.csv`, "\uFEFF" + csv, "text/csv;charset=utf-8");
 });
 
 printBtn.addEventListener("click", function () {
   window.print();
 });
+
+// ----- Theme (light / dark) -----
+const THEME_KEY = "equbTheme";
+
+const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+let theme = localStorage.getItem(THEME_KEY) || (systemPrefersDark ? "dark" : "light");
+
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+}
+
+themeBtn.addEventListener("click", function () {
+  theme = theme === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_KEY, theme);
+  applyTheme();
+});
+
+// ----- Install button -----
+let installPrompt = null;
+
+window.addEventListener("beforeinstallprompt", function (event) {
+  event.preventDefault(); 
+  installPrompt = event;
+  installBtn.hidden = false;
+});
+
+installBtn.addEventListener("click", async function () {
+  if (!installPrompt) {
+    return;
+  }
+
+  installPrompt.prompt();
+  await installPrompt.userChoice; 
+  installPrompt = null;
+  installBtn.hidden = true;
+});
+
+window.addEventListener("appinstalled", function () {
+  installBtn.hidden = true;
+});
+
+// ----- Offline banner -----
+function updateOnlineStatus() {
+  offlineBanner.hidden = navigator.onLine;
+}
+
+window.addEventListener("online", updateOnlineStatus);
+window.addEventListener("offline", updateOnlineStatus);
+
+// ----- Service worker -----
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js");
+  });
+}
 // ----- Start -----
+applyTheme();
 applyStaticTranslations();
 fillGroupForm();
 renderAll();
 showLastMessage();
+updateOnlineStatus();
 
 if (state.rounds.length > 0) {
   const last = state.rounds[state.rounds.length - 1];

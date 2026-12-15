@@ -246,19 +246,15 @@ dialog h3 {
 
 @media print {
   body {
-    background: white;
+  background: white !important;
+  color: black !important;
   }
 
-  button,
-  form,
-  input,
-  select,
-  dialog,
-  .no-print {
-    display: none !important;
-  }
-
-  li {
+  li,
+  table,
+  .stat {
+    background: white !important;
+    color: black !important;
     border: 1px solid #ddd;
   }
 
@@ -267,4 +263,117 @@ dialog h3 {
     color: black;
     border-bottom: 2px solid #0a7d3b;
   }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#theme-btn {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background-color: rgba(255, 255, 255, 0.2);
+  border: 1px solid white;
+}
+
+#install-btn {
+  margin-top: 10px;
+  background-color: white;
+  color: #0a7d3b;
+}
+
+.banner {
+  background-color: #f1c40f;
+  color: #222;
+  text-align: center;
+  padding: 8px;
+  margin: 0;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #f1c40f;
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  header {
+    padding-top: 48px;
+  }
+
+  main {
+    padding: 12px;
+  }
+
+  button {
+    padding: 12px 14px;
+  }
+
+  ul li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .buttons {
+    width: 100%;
+  }
+
+  .buttons button {
+    flex: 1;
+  }
+
+  th,
+  td {
+    padding: 8px 6px;
+    font-size: 14px;
+  }
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+[data-theme="dark"] body {
+  background-color: #121212;
+  color: #eaeaea;
+}
+
+[data-theme="dark"] li,
+[data-theme="dark"] .stat,
+[data-theme="dark"] table,
+[data-theme="dark"] dialog {
+  background-color: #1e1e1e;
+  color: #eaeaea;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select {
+  background-color: #1e1e1e;
+  color: #eaeaea;
+  border-color: #444;
+}
+
+[data-theme="dark"] th {
+  background-color: #263a2d;
+}
+
+[data-theme="dark"] th,
+[data-theme="dark"] td {
+  border-bottom-color: #333;
+}
+
+[data-theme="dark"] .progress {
+  background-color: #333;
+}
+
+[data-theme="dark"] .stat span {
+  color: #aaa;
+}
+
+[data-theme="dark"] h2,
+[data-theme="dark"] dialog h3,
+[data-theme="dark"] .stat strong {
+  color: #4cc97e;
 }

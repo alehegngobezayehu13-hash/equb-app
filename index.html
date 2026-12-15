@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Equb Manager</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0a7d3b">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
   <header>
     <h1 data-i18n="appTitle">Equb Manager</h1>
     <button id="lang-btn" type="button"></button>
+    <button id="theme-btn" type="button"></button>
+    <button id="install-btn" type="button" data-i18n="installApp" hidden>Install App</button>
     <p id="group-summary"></p>
   </header>
+  <p id="offline-banner" class="banner" data-i18n="offlineBanner" hidden>You are offline. Your data is saved on this device.</p>
 
   <main>
     <section>
@@ -90,7 +97,7 @@
       <h2 data-i18n="draw">Draw</h2>
       <button id="draw-btn" data-i18n="pickWinner">Pick Winner</button>
       <button id="new-cycle-btn" data-i18n="startNewCycle" hidden>Start New Cycle</button>
-      <p id="winner" class="big">No winner yet</p>
+      <p id="winner" class="big" aria-live="polite">No winner yet</p>
     </section>
 
     <section>
