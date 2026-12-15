@@ -38,6 +38,22 @@ const importBtn = document.querySelector("#import-btn");
 const importFile = document.querySelector("#import-file");
 const backupMsg = document.querySelector("#backup-msg");
 
+const memberSearch = document.querySelector("#member-search");
+const memberFilter = document.querySelector("#member-filter");
+
+const memberDialog = document.querySelector("#member-dialog");
+const dialogTitle = document.querySelector("#dialog-title");
+const dialogStats = document.querySelector("#dialog-stats");
+const editForm = document.querySelector("#edit-form");
+const editName = document.querySelector("#edit-name");
+const editPhone = document.querySelector("#edit-phone");
+const editError = document.querySelector("#edit-error");
+const dialogPayments = document.querySelector("#dialog-payments");
+const dialogClose = document.querySelector("#dialog-close");
+
+const printBtn = document.querySelector("#print-btn");
+const csvBtn = document.querySelector("#csv-btn");
+
 // ----- Data -----
 
 
@@ -55,6 +71,7 @@ const defaultState = {
   // Each round record is a plain copy (winner's name, not a reference),
   // so deleting a member never changes the history.
   rounds: [],
+  payments: [],
   cycle: 1,
 };
 
@@ -97,7 +114,11 @@ function getActiveGroup() {
   const found = store.groups.find(function (g) {
     return g.id === store.activeId;
   });
-  return found || store.groups[0];
+  const group = found || store.groups[0];
+
+  // Data saved by earlier features has no payments list yet
+  group.payments = group.payments || [];
+  return group;
 }
 
 function saveState() {
@@ -109,6 +130,28 @@ let store = loadStore();
 let state = getActiveGroup();
 
 // ----- Helpers -----
+
+// Marks a member paid or unpaid AND keeps the payment record in sync
+function setPaid(member, paid) {
+  member.hasPaid = paid;
+  const round = currentRoundNumber();
+
+  if (paid) {
+    state.payments.push({
+      memberId: member.id,
+      memberName: member.name, // a copy, so history survives deleting the member
+      cycle: state.cycle,
+      round: round,
+      amount: state.group.amount,
+      date: toISO(new Date()),
+    });
+  } else {
+    // Undo: remove this member's payment for the current round
+    state.payments = state.payments.filter(function (p) {
+      return !(p.memberId === member.id && p.cycle === state.cycle && p.round === round);
+    });
+  }
+}
 
 
 function currentRoundNumber() {
@@ -193,6 +236,24 @@ const translations = {
     exportDone: "Backup file downloaded.",
     importDone: "Data imported successfully.",
     importFailed: "This file is not a valid Equb backup.",
+    searchMembers: "Search members",
+    filterAll: "All",
+    filterPaid: "Paid",
+    filterUnpaid: "Unpaid",
+    filterWon: "Already won",
+    filterWaiting: "Waiting for turn",
+    noMembers: "No members found",
+    save: "Save",
+    close: "Close",
+    paymentHistory: "Payment history",
+    noPayments: "No payments recorded yet",
+    profileStats: "Payments: {count} • Total paid: {total} • Wins: {wins}",
+    paymentLine: "Cycle {cycle} • Round {round} — {amount} — {date}",
+    reports: "Reports",
+    printReport: "Print Report",
+    exportCsv: "Export Payments (CSV)",
+    thMember: "Member",
+    thAmount: "Amount",
   },
   am: {
     appTitle: "የዕቁብ አስተዳዳሪ",
@@ -254,6 +315,24 @@ const translations = {
     exportDone: "የምትክ ቅጂ ፋይል ወርዷል።",
     importDone: "ውሂቡ በተሳካ ሁኔታ ገብቷል።",
     importFailed: "ይህ ፋይል ትክክለኛ የዕቁብ ምትክ ቅጂ አይደለም።",
+    searchMembers: "አባላትን ፈልግ",
+    filterAll: "ሁሉም",
+    filterPaid: "የከፈሉ",
+    filterUnpaid: "ያልከፈሉ",
+    filterWon: "ያሸነፉ",
+    filterWaiting: "ተራ የሚጠብቁ",
+    noMembers: "ምንም አባል አልተገኘም",
+    save: "አስቀምጥ",
+    close: "ዝጋ",
+    paymentHistory: "የክፍያ ታሪክ",
+    noPayments: "እስካሁን ምንም ክፍያ አልተመዘገበም",
+    profileStats: "ክፍያዎች: {count} • ጠቅላላ የተከፈለ: {total} • ድሎች: {wins}",
+    paymentLine: "ዑደት {cycle} • ዙር {round} — {amount} — {date}",
+    reports: "ሪፖርቶች",
+    printReport: "ሪፖርት አትም",
+    exportCsv: "ክፍያዎችን ላክ (CSV)",
+    thMember: "አባል",
+    thAmount: "መጠን",
   },
 };
 
@@ -436,12 +515,24 @@ function showRound() {
 function showMembers() {
   memberList.textContent = "";
 
-  for (const member of state.members) {
+  const visible = visibleMembers();
+  if (visible.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = t("noMembers");
+    memberList.appendChild(li);
+    return;
+}
+
+  for (const member of visible) { {
     const li = document.createElement("li");
     li.classList.toggle("paid", member.hasPaid);
     li.classList.toggle("won", member.hasWon);
 
     const info = document.createElement("span");
+    info.className = "member-name";
+    info.addEventListener("click", function () {
+      openProfile(member);
+    });
     info.textContent = member.phone
       ? `${member.name} (${member.phone})`
       : member.name;
@@ -455,7 +546,7 @@ function showMembers() {
 
     const paidBtn = document.createElement("button");
     paidBtn.className = "paid-btn";
-    paidBtn.textContent = member.hasPaid ? t("paid") : t("unpaid");
+    paidBtn.textContent = setPaid(member, !member.hasPaid);;
     paidBtn.addEventListener("click", function () {
       member.hasPaid = !member.hasPaid;
       saveState();
@@ -528,6 +619,7 @@ function renderAll() {
   showHistory();
   renderMessage();
   newCycleBtn.hidden = !isCycleComplete();
+  renderProfile();
 }
 
 // ----- Group settings -----
@@ -791,6 +883,11 @@ function isValidStore(data) {
         g.members.every(function (m) {
           return typeof m.name === "string";
         }) &&
+        (g.payments === undefined ||
+        (Array.isArray(g.payments) &&
+        g.payments.every(function (p) {
+          return typeof p.amount === "number";
+       }))) &&
         Array.isArray(g.rounds) &&
         g.rounds.every(function (r) {
           return typeof r.pot === "number";
@@ -801,20 +898,11 @@ function isValidStore(data) {
 }
 
 exportBtn.addEventListener("click", function () {
-  // null, 2 makes the file nicely indented and readable
-  const text = JSON.stringify(store, null, 2);
-
-  // A Blob is a file-like object held in memory
-  const blob = new Blob([text], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-
-  // Clicking a link with a "download" attribute saves the file
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `equb-backup-${toISO(new Date())}.json`;
-  link.click();
-
-  URL.revokeObjectURL(url);
+  downloadFile(
+    `equb-backup-${toISO(new Date())}.json`,
+    JSON.stringify(store, null, 2),
+    "application/json"
+  );
   showBackupMessage("exportDone", true);
 });
 
@@ -860,8 +948,204 @@ importFile.addEventListener("change", async function () {
   importFile.value = "";
 });
 
-// ----- Start -----
-// ----- Start -----
+// ----- Search and filter -----
+function visibleMembers() {
+  const query = memberSearch.value.trim().toLowerCase();
+  const filter = memberFilter.value;
+
+  return state.members.filter(function (m) {
+    const matchesText =
+      m.name.toLowerCase().includes(query) || m.phone.includes(query);
+
+    const matchesFilter =
+      filter === "all" ||
+      (filter === "paid" && m.hasPaid) ||
+      (filter === "unpaid" && !m.hasPaid) ||
+      (filter === "won" && m.hasWon) ||
+      (filter === "waiting" && !m.hasWon);
+
+    return matchesText && matchesFilter;
+  });
+}
+
+// "input" fires on every keystroke; "change" fires when a dropdown changes
+memberSearch.addEventListener("input", showMembers);
+memberFilter.addEventListener("change", showMembers);
+
+// ----- Member profile -----
+let profileMemberId = null;
+
+function openProfile(member) {
+  profileMemberId = member.id;
+  editError.textContent = "";
+  renderProfile();
+  memberDialog.showModal();
+}
+
+function renderProfile() {
+  if (profileMemberId === null) {
+    return;
+  }
+
+  const member = state.members.find(function (m) {
+    return m.id === profileMemberId;
+  });
+
+  if (!member) {
+    memberDialog.close();
+    return;
+  }
+
+  const payments = state.payments.filter(function (p) {
+    return p.memberId === member.id;
+  });
+
+  let total = 0;
+  for (const p of payments) {
+    total += p.amount;
+  }
+
+  // Rounds store the winner's name, so the name is how we match wins
+  const wins = state.rounds.filter(function (r) {
+    return r.winnerName === member.name;
+  }).length;
+
+  dialogTitle.textContent = member.name;
+  dialogStats.textContent = t("profileStats", {
+    count: payments.length,
+    total: formatMoney(total),
+    wins: wins,
+  });
+
+  editName.value = member.name;
+  editPhone.value = member.phone;
+
+  dialogPayments.textContent = "";
+
+  if (payments.length === 0) {
+    const li = document.createElement("li");
+    li.textContent = t("noPayments");
+    dialogPayments.appendChild(li);
+  }
+
+  for (const p of payments.slice().reverse()) {
+    const li = document.createElement("li");
+    li.textContent = t("paymentLine", {
+      cycle: p.cycle,
+      round: p.round,
+      amount: formatMoney(p.amount),
+      date: formatDate(p.date),
+    });
+    dialogPayments.appendChild(li);
+  }
+}
+
+editForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+
+  const member = state.members.find(function (m) {
+    return m.id === profileMemberId;
+  });
+
+  if (!member) {
+    return;
+  }
+
+  const name = editName.value.trim();
+  const phone = editPhone.value.trim();
+
+  if (name === "") {
+    editError.textContent = t("errName");
+    return;
+  }
+
+  const isDuplicate = state.members.some(function (m) {
+    return m.id !== member.id && m.name.toLowerCase() === name.toLowerCase();
+  });
+
+  if (isDuplicate) {
+    editError.textContent = t("errDuplicate");
+    return;
+  }
+
+  const oldName = member.name;
+  member.name = name;
+  member.phone = phone;
+
+  // Keep the history showing the new name too
+  for (const round of state.rounds) {
+    if (round.winnerName === oldName) {
+      round.winnerName = name;
+    }
+  }
+
+  for (const p of state.payments) {
+    if (p.memberId === member.id) {
+      p.memberName = name;
+    }
+  }
+
+  editError.textContent = "";
+  saveState();
+  renderAll();
+});
+
+dialogClose.addEventListener("click", function () {
+  memberDialog.close();
+});
+
+// Fires however the dialog closes (button or Esc key)
+memberDialog.addEventListener("close", function () {
+  profileMemberId = null;
+});
+
+// ----- Reports -----
+function downloadFile(filename, text, type) {
+  const blob = new Blob([text], { type: type });
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+// Wraps a value in quotes for CSV, and doubles any quotes inside it
+function csvCell(value) {
+  let text = String(value);
+
+  // Spreadsheet apps run text starting with = + - @ as formulas, so defuse it
+  if (/^[=+\-@]/.test(text)) {
+    text = "'" + text;
+  }
+
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+csvBtn.addEventListener("click", function () {
+  const rows = [
+    [t("thCycle"), t("thRound"), t("thMember"), t("thAmount"), t("thDate")],
+  ];
+
+  for (const p of state.payments) {
+    rows.push([p.cycle, p.round, p.memberName, p.amount, p.date]);
+  }
+
+  const csv = rows
+    .map(function (row) {
+      return row.map(csvCell).join(",");
+    })
+    .join("\r\n");
+
+  // \uFEFF tells Excel the file is UTF-8, so Amharic letters display correctly
+  downloadFile(`equb-payments-${toISO(new Date())}.csv`, "\uFEFF" + csv, "text/csv;charset=utf-8");
+});
+
+printBtn.addEventListener("click", function () {
+  window.print();
+});
 // ----- Start -----
 applyStaticTranslations();
 fillGroupForm();
@@ -871,4 +1155,4 @@ showLastMessage();
 if (state.rounds.length > 0) {
   const last = state.rounds[state.rounds.length - 1];
   showMessage("lastWinner", { name: last.winnerName });
-}
+}}

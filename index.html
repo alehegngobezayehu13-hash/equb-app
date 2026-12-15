@@ -36,7 +36,7 @@
         </div>
       </div>
     </section>
-    <section>
+    <section class="no-print">
       <h2 data-i18n="groupSettings">Group Settings</h2>
       <form id="group-form">
          <input type="text" id="group-name" data-i18n-placeholder="equbName" placeholder="Equb name" required>
@@ -61,7 +61,7 @@
       <p id="next-draw"></p>
     </section>
 
-    <section>
+    <section class="no-print">
       <h2 data-i18n="addMember">Add Member</h2>
       <form id="member-form">
         <input type="text" id="member-name" data-i18n-placeholder="memberName" placeholder="Member name" required>
@@ -73,10 +73,20 @@
 
     <section>
       <h2 data-i18n="members">Members</h2>
+      <div class="group-bar">
+        <input type="search" id="member-search" data-i18n-placeholder="searchMembers" placeholder="Search members">
+        <select id="member-filter">
+          <option value="all" data-i18n="filterAll">All</option>
+          <option value="paid" data-i18n="filterPaid">Paid</option>
+          <option value="unpaid" data-i18n="filterUnpaid">Unpaid</option>
+          <option value="won" data-i18n="filterWon">Already won</option>
+          <option value="waiting" data-i18n="filterWaiting">Waiting for turn</option>
+        </select>
+      </div>
       <ul id="member-list"></ul>
     </section>
 
-    <section>
+    <section class="no-print">
       <h2 data-i18n="draw">Draw</h2>
       <button id="draw-btn" data-i18n="pickWinner">Pick Winner</button>
       <button id="new-cycle-btn" data-i18n="startNewCycle" hidden>Start New Cycle</button>
@@ -100,7 +110,14 @@
         </table>
       </div>
     </section>
-    <section>
+    <section class="no-print">
+      <h2 data-i18n="reports">Reports</h2>
+      <div class="group-bar">
+        <button id="print-btn" data-i18n="printReport">Print Report</button>
+        <button id="csv-btn" data-i18n="exportCsv">Export Payments (CSV)</button>
+      </div>
+    </section>
+    <section class="no-print">
       <h2 data-i18n="backup">Backup</h2>
       <div class="group-bar">
         <button id="export-btn" data-i18n="exportData">Export Data</button>
@@ -110,11 +127,25 @@
       <p id="backup-msg" class="error"></p>
     </section>
 
-    <section>
+    <section class="no-print">
       <button id="reset-btn" class="delete-btn" data-i18n="resetAll">Reset All Data</button>
     </section>
   </main>
+  <dialog id="member-dialog">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-stats"></p>
+    <form id="edit-form">
+      <input type="text" id="edit-name" data-i18n-placeholder="memberName" placeholder="Member name">
+      <input type="tel" id="edit-phone" data-i18n-placeholder="phone" placeholder="Phone number">
+      <button type="submit" data-i18n="save">Save</button>
+    </form>
+    <p id="edit-error" class="error"></p>
 
+    <h3 data-i18n="paymentHistory">Payment history</h3>
+    <ul id="dialog-payments"></ul>
+
+    <button type="button" id="dialog-close" data-i18n="close">Close</button>
+  </dialog>
   <script src="script.js"></script>
 </body>
 </html>
